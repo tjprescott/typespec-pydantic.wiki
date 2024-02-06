@@ -1,6 +1,6 @@
 There are some of the issues that the orchestrating emitter has with the current emitter framework.
 
-### Orchtestrating Emitter
+### I. Orchtestrating Emitter
 
 `typespec-python-server` is the orchestrating emitter in this repo. It needs to be able to do the following things:
 
@@ -9,7 +9,7 @@ There are some of the issues that the orchestrating emitter has with the current
 
 I can absolutely do the first thing. However, I could not find a way to easily do the second thing and opted, for now, to simply hard-code the two emitters (`PydanticEmitter` for models and `FlaskEmitter` for operations) to make progress. The second requirement is important so that we can allow third parties to write their custom model or operation emitter and have it "just work" with the orchestrating emitter. Restricting the server emitter to a short list of known partial emitters would be less valuable to the community and result in more demands of us to implement model framework X or webapp framework Y.
 
-### Need for DeclarationManager
+### II. Need for DeclarationManager
 
 The API for declarations in the current emitter framework is:
 ```tsp
@@ -62,7 +62,7 @@ class Foo(BaseModel):
 
 This is definitely not syntactically valid Python! Instead, I take the `Model` object (or `Scalar` since they can also be templated) and I add it to the DeclarationManager as a "deferred declaration" and then later on (when creating the source file) I iterate through the deferred declarations and ensure a class block is output for them. They exist entirely outside of the emitter framework's declarations model.
 
-### Need for ImportManager
+### III. Need for ImportManager
 
 While the `SourceFile<T>` type has an `imports` map, I found this inadequate for my purposes and ended up implementing an `ImportManager` to handle my scenarios. The issues I ran into included:
 
@@ -92,7 +92,7 @@ from typing import Optional
 
 The emitter framework did a good job identifying circular references. If simply emitted, they result in circular import errors in Python. Fortunately, there's a pattern in Python that avoids these import errors and the emitter framework provides a hook when a circular reference is encountered. Unfortunatley... the imports map is just a map of strings. I can't add any metadata to it to say "when you render this, render it the special way to avoid circular imports". With emitter framework declarations I could because they have a `meta` property, which is clunky, but at least is possible. With imports, it's just not possible, and as a result I needed an `ImportManager` to keep track of these "deferred imports".
 
-### Need to Emit to Multiple Files
+### IV. Need to Emit to Multiple Files
 
 When outputting operations, I need to output two classes to two different files: the public interface method which is decorated with the Flask-specific route info, and the private implementation stub that the interface calls into. This was, as far as I can tell, impossible with the emitter framework unless I created a whole other emitter to emit the implementation stubs (which I did not pursue because it seemed ridiculous).
 
@@ -120,6 +120,6 @@ But each declaration can have only one context that either points to a parent na
 
 It seems like it would be an improvement for the context to have potentially several source files and you can choose which one is relevant. In that way, when `operationDeclaration` is called, I can emit the right code to all three files instead of having to hack together two of the files later on.
 
-#### Emitter Framework Scoping
+### V. Emitter Framework Scoping
 
 Eventually I got this working, but in Python, we treat TypeSpec namespaces as Python subpackages. This essentially means that for each namespace in the TypeSpec type graph, there is a folder in Python that has an `__init__.py` file and other files (like `models.py` and/or `operations.py`). The emitter framework has a scope that can either be a `SourceFileScope` or a `NamespaceScope`. I tried to match the TypeSpec namespaces to these `NamespaceScope`s and it went horribly because at the end of the day, these namespaces ultimately have to point to one single SourceFile, and of course in Python each Namespace level needed its own source file. That was eventually resolved by implementing `namespaceContext` and abandoning any usage of `NamespaceScope`. I'm not sure if I would have gained anything if it had been possible to use `NamespaceScope` but the fact that it only applies in a special case where you have multiple namespaces per file suggests that perhaps it doesn't really belong as a 1st class feature of emitter framework.
