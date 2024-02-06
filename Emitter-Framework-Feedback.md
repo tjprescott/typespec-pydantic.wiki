@@ -123,7 +123,3 @@ It seems like it would be an improvement for the context to have potentially sev
 #### Emitter Framework Scoping
 
 Eventually I got this working, but in Python, we treat TypeSpec namespaces as Python subpackages. This essentially means that for each namespace in the TypeSpec type graph, there is a folder in Python that has an `__init__.py` file and other files (like `models.py` and/or `operations.py`). The emitter framework has a scope that can either be a `SourceFileScope` or a `NamespaceScope`. I tried to match the TypeSpec namespaces to these `NamespaceScope`s and it went horribly because at the end of the day, these namespaces ultimately have to point to one single SourceFile, and of course in Python each Namespace level needed its own source file. That was eventually resolved by implementing `namespaceContext` and abandoning any usage of `NamespaceScope`. I'm not sure if I would have gained anything if it had been possible to use `NamespaceScope` but the fact that it only applies in a special case where you have multiple namespaces per file suggests that perhaps it doesn't really belong as a 1st class feature of emitter framework.
-
-#### Circular References Almost Knocks it Out of the Park
-
-When implementing the "namespaces as Python packages" structure, I knew I would need extensive tests for circular references. 
