@@ -50,7 +50,7 @@ When this is emitted via the emitter framework, nothing is ever called for the d
 - modelProperties on Foo
 - modelPropertyLiteral on Foo.myStr
 - emitTypeReference on Foo.myStr
-- modelInstantiation on My<string>
+- modelInstantiation on My\<string\>
 
 Overall, what I need to do is create a class called MyString and return its name here. But this is my only chance to output something, and given that I'm in the middle of emitting Foo, what I have to return here is the name, `MyString`. But now I need some way to know that I need to emit the actual class definition for `MyString` and there's no way to do that with the emitter framework. If I try to do it here, it would produce gibberish. 
 
